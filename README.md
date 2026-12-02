@@ -1,45 +1,40 @@
-# Titanic
+# Titanic - prédiction de survie
 
-Projet de data science sur le dataset du Titanic : essayer de prédire si un passager a survécu ou non au naufrage à partir des infos qu'on a sur lui (classe, sexe, âge, prix du billet, famille à bord...).
+Le but : à partir des infos sur un passager du Titanic (classe, sexe, âge, prix du billet, famille à bord...), prédire s'il a survécu ou non.
 
-C'est un classique, mais c'est un bon terrain pour faire tout le chemin d'un projet : exploration, nettoyage, création de variables, comparaison de modèles et évaluation.
+Je sais que c'est un peu le "hello world" de la data science, mais justement je voulais un dataset que je connaissais pour me concentrer sur la démarche complète, de l'exploration jusqu'à l'évaluation des modèles, sans me perdre dans la récupération des données.
 
-## Les données
+## Données
 
-Le fichier `data/titanic.csv` correspond au jeu "train" de Kaggle : 891 passagers, 12 colonnes.
+J'ai utilisé le fichier train de la compétition Kaggle (`data/titanic.csv`) : 891 passagers et 12 colonnes.
 
-| Colonne | Description |
+| Colonne | Signification |
 |---|---|
 | PassengerId | identifiant |
-| Survived | 0 = décédé, 1 = survivant (la cible) |
-| Pclass | classe du billet (1, 2, 3) |
-| Name | nom complet, avec le titre (Mr, Mrs, Miss...) |
+| Survived | 0 = décédé, 1 = survivant, c'est ce qu'on cherche à prédire |
+| Pclass | classe du billet (1, 2 ou 3) |
+| Name | nom complet, titre compris (Mr, Mrs, Miss...) |
 | Sex | sexe |
 | Age | âge |
-| SibSp | nb de frères/soeurs/conjoint à bord |
-| Parch | nb de parents/enfants à bord |
-| Ticket | numéro de billet |
+| SibSp | frères/soeurs/conjoint à bord |
+| Parch | parents/enfants à bord |
+| Ticket | numéro du billet |
 | Fare | prix payé |
 | Cabin | numéro de cabine |
 | Embarked | port d'embarquement (C = Cherbourg, Q = Queenstown, S = Southampton) |
 
-Valeurs manquantes : `Age` (177, soit ~20 %), `Cabin` (687, soit 77 %) et `Embarked` (2).
+Il manque des valeurs sur 3 colonnes : l'âge (177 passagers, à peu près 20 %), la cabine (687, donc 77 % du dataset, presque inutilisable telle quelle) et le port d'embarquement (juste 2).
 
-## Organisation
+## Contenu du repo
 
-```
-titanic/
-├── data/
-│   └── titanic.csv
-├── explore.py       analyse exploratoire (sortie console)
-├── features.py      nettoyage + feature engineering
-├── train.py         entraînement, validation croisée, tuning, évaluation
-├── resultats.txt    sortie de train.py
-├── requirements.txt
-└── README.md
-```
+- `data/titanic.csv` : les données
+- `explore.py` : l'analyse exploratoire, tout s'affiche dans la console
+- `features.py` : nettoyage et création des variables
+- `train.py` : entraînement des modèles, validation croisée, GridSearch et évaluation finale
+- `resultats.txt` : ce que sort `train.py`
+- `requirements.txt`
 
-## Lancer le projet
+Pour lancer :
 
 ```
 pip install -r requirements.txt
@@ -47,43 +42,45 @@ python explore.py
 python train.py
 ```
 
-`train.py` met environ 1 min 30 à tourner à cause des GridSearch. Il réécrit `resultats.txt` à chaque exécution.
+`train.py` prend un peu plus d'une minute chez moi, c'est surtout les GridSearch qui sont longs. Il réécrit `resultats.txt` à chaque fois.
 
-## Exploration
+## Ce que montre l'exploration
 
-Quelques chiffres qui ressortent de `explore.py` :
+Premier truc à avoir en tête : seulement 38,4 % des passagers ont survécu. Du coup un modèle qui dit "décédé" pour tout le monde a déjà environ 62 % de bonnes réponses, et c'est ce score là qu'il faut battre, pas 50 %.
 
-- Seulement **38,4 %** des passagers ont survécu, donc un modèle qui répond "décédé" à tout le monde fait déjà ~62 %. C'est la baseline à battre.
-- Le sexe est de loin le facteur le plus marqué : **74,2 %** de survie chez les femmes contre **18,9 %** chez les hommes.
-- La classe compte beaucoup aussi : 63 % en 1re, 47,3 % en 2e, 24,2 % en 3e.
-- En croisant les deux, ça devient très net : 96,8 % des femmes de 1re classe ont survécu, contre 13,5 % des hommes de 3e.
-- Les enfants de moins de 12 ans s'en sortent mieux (58 %) que les autres tranches d'âge. Les plus de 60 ans sont les moins bien lotis (22,7 %).
-- Pour la taille de famille, c'est pas linéaire : voyager seul donne 30,4 %, une famille de 2 à 4 personnes entre 55 et 72 %, et au delà de 5 ça chute fortement (0 % pour les familles de 8 et 11).
-- Avoir un numéro de cabine renseigné est lié à une survie bien plus haute (66,7 % contre 30 %). C'est surtout un effet de la classe, les cabines connues sont majoritairement en 1re.
-- Les passagers embarqués à Cherbourg survivent plus (55,4 %), là aussi en partie parce qu'il y avait plus de 1re classe parmi eux.
+Sans surprise, le sexe est ce qui joue le plus. 74,2 % des femmes ont survécu contre 18,9 % des hommes. La classe compte aussi beaucoup (63 % en 1re, 47,3 % en 2e, 24,2 % en 3e), et quand on croise les deux l'écart devient énorme : 96,8 % de survie pour les femmes en 1re classe, 13,5 % pour les hommes en 3e.
+
+Pour l'âge, les moins de 12 ans s'en sortent mieux (58 %) et les plus de 60 ans sont ceux qui s'en sortent le moins bien (22,7 %). Entre les deux ça varie assez peu.
+
+La taille de la famille m'a un peu surpris parce que l'effet n'est pas linéaire. Les gens seuls ont 30,4 % de survie, les familles de 2 à 4 personnes entre 55 et 72 %, et après 5 ça s'effondre. Aucun survivant dans les familles de 8 et de 11.
+
+Les passagers dont on connaît la cabine ont survécu à 66,7 %, contre 30 % pour les autres. Mais je pense que c'est surtout lié à la classe, vu que les cabines renseignées sont en grande majorité celles de 1re. Même chose pour Cherbourg (55,4 % de survie) : il y avait proportionnellement plus de passagers de 1re classe qui embarquaient là bas.
 
 ## Préparation des données
 
-Tout est dans `features.py`.
+Tout se passe dans `features.py`.
 
-- **Titre** : extrait du nom ("Braund, Mr. Owen Harris" donne "Mr"). Mlle et Ms sont regroupés avec Miss, Mme avec Mrs, et les titres rares (Dr, Rev, Col, Countess...) dans une catégorie "Rare". Le titre est intéressant parce qu'il mélange sexe, âge et statut social (Master = jeune garçon).
-- **Age** : les valeurs manquantes sont remplacées par la médiane du groupe (titre, classe). C'est plus fin qu'une médiane globale, par exemple un "Master" de 3e classe n'a pas le même âge qu'un "Mr" de 1re.
-- **FamilySize** = SibSp + Parch + 1, et **IsAlone** si la famille vaut 1.
-- **HasCabin** (cabine renseignée ou pas) et **Deck** à partir de la première lettre de la cabine, regroupée en ABC / DE / FG / U (inconnu) vu le peu de données par pont.
-- **Fare_log** : log(1 + prix) car la distribution est très asymétrique (de 0 à 512).
-- **Child** : âge < 14.
-- **Embarked** : les 2 valeurs manquantes sont mises à "S", le port le plus fréquent.
-- Encodage one-hot pour Title, Embarked et Deck. Sex est passé en 0/1.
+J'ai d'abord extrait le titre de chaque nom ("Braund, Mr. Owen Harris" donne "Mr"). J'ai regroupé Mlle et Ms avec Miss, Mme avec Mrs, et tous les titres rares (Dr, Rev, Col, Countess, etc.) dans une catégorie "Rare". Je trouve que c'est une des variables les plus utiles parce qu'elle donne à la fois le sexe, une idée de l'âge (Master = jeune garçon) et parfois le statut social.
 
-Point important : les médianes (âge, prix) sont calculées **uniquement sur le jeu d'entraînement** puis appliquées au jeu de test, pour ne pas faire fuiter d'info du test dans le train.
+Pour les âges manquants, plutôt que de mettre la médiane de tout le monde, je prends la médiane du groupe titre + classe. Un "Master" en 3e classe n'a clairement pas le même âge qu'un "Mr" en 1re, donc ça me paraissait plus logique.
 
-Au final on a 20 variables.
+Les autres variables que j'ai créées :
+- FamilySize = SibSp + Parch + 1, et IsAlone quand FamilySize vaut 1
+- HasCabin (cabine connue ou non) et Deck, la première lettre de la cabine. Comme il y a très peu de passagers par pont j'ai regroupé en ABC, DE, FG et U pour inconnu
+- Fare_log, le log du prix (log(1 + prix)), parce que les prix vont de 0 à 512 et que la distribution est très étalée
+- Child pour les moins de 14 ans
 
-## Modélisation
+Pour les 2 ports manquants j'ai mis "S", c'est de loin le plus fréquent. Title, Embarked et Deck sont passés en one-hot, Sex en 0/1. Ça fait 20 variables au total.
 
-Découpage 80/20 stratifié (712 passagers en train, 179 en test), avec `random_state=42` pour que ce soit reproductible.
+Une chose à laquelle j'ai fait attention : les médianes d'âge et de prix sont calculées seulement sur le jeu d'entraînement, puis réutilisées telles quelles sur le test. Sinon le test influence la préparation du train et les scores sont un peu faussés.
 
-### Validation croisée (5 folds sur le train)
+## Modèles
+
+J'ai coupé les données en 80/20 avec stratification (712 passagers pour l'entraînement, 179 pour le test), avec random_state=42 pour pouvoir retrouver les mêmes résultats.
+
+### Validation croisée
+
+Première comparaison en validation croisée à 5 folds sur le train, avec les paramètres par défaut ou presque :
 
 | Modèle | Accuracy moyenne | Écart-type |
 |---|---|---|
@@ -95,11 +92,11 @@ Découpage 80/20 stratifié (712 passagers en train, 179 en test), avec `random_
 | Gradient Boosting | 0,8216 | 0,0226 |
 | SVM (RBF) | 0,8259 | 0,0382 |
 
-Tous les modèles battent largement la baseline. Ils sont aussi tous assez proches les uns des autres (entre 80 et 83 %), ce qui est assez logique vu la taille du dataset.
+Ils battent tous la baseline de loin, et ils sont tous dans un mouchoir de poche entre 80 et 83 %. Avec aussi peu de lignes, ça ne m'étonne pas trop.
 
-### Optimisation des hyperparamètres
+### GridSearch
 
-J'ai fait un GridSearch sur les trois modèles qui me semblaient avoir le plus de marge :
+J'ai ensuite optimisé les trois modèles qui me paraissaient avoir le plus de marge de progression :
 
 | Modèle | Accuracy CV | Meilleurs paramètres |
 |---|---|---|
@@ -107,29 +104,29 @@ J'ai fait un GridSearch sur les trois modèles qui me semblaient avoir le plus d
 | Gradient Boosting | 0,8427 | learning_rate=0.03, max_depth=4, n_estimators=200, subsample=0.8 |
 | SVM | 0,8441 | C=3, gamma=scale |
 
-### Résultats sur le jeu de test
+### Sur le jeu de test
 
 | Modèle | Accuracy | Precision | Recall | F1 | ROC AUC |
 |---|---|---|---|---|---|
-| **Régression logistique** | **0,8436** | 0,8060 | **0,7826** | **0,7941** | **0,8667** |
+| Régression logistique | 0,8436 | 0,8060 | 0,7826 | 0,7941 | 0,8667 |
 | Random Forest (tuné) | 0,8045 | 0,8036 | 0,6522 | 0,7200 | 0,8464 |
-| Gradient Boosting (tuné) | 0,8268 | **0,8167** | 0,7101 | 0,7597 | 0,8503 |
+| Gradient Boosting (tuné) | 0,8268 | 0,8167 | 0,7101 | 0,7597 | 0,8503 |
 | SVM (tuné) | 0,7933 | 0,7857 | 0,6377 | 0,7040 | 0,8398 |
 
-Matrice de confusion de la régression logistique (179 passagers) :
+Matrice de confusion de la régression logistique sur les 179 passagers du test :
 
 | | Prédit décédé | Prédit survivant |
 |---|---|---|
-| Réellement décédé | 97 | 13 |
-| Réellement survivant | 15 | 54 |
+| Décédé en réalité | 97 | 13 |
+| Survivant en réalité | 15 | 54 |
 
-Ce qui est intéressant ici, c'est que **le modèle le plus simple est celui qui généralise le mieux**. Les modèles tunés gagnaient 1 à 2 points en validation croisée, mais sur le test ils font moins bien que la régression logistique. Le GridSearch a sûrement un peu sur-ajusté les paramètres aux folds du train. Avec seulement 179 passagers en test, un point d'accuracy correspond à moins de 2 personnes, donc il faut aussi rester prudent sur les écarts.
+Bon, c'est pas ce à quoi je m'attendais. Les modèles optimisés gagnaient 1 ou 2 points en validation croisée, et au final c'est la régression logistique sans aucun réglage qui fait le meilleur score sur le test. Mon hypothèse c'est que le GridSearch a fini par trop coller aux folds du train. Après, il faut relativiser : 179 passagers en test, ça veut dire qu'un point d'accuracy c'est moins de 2 personnes. Les écarts sont donc à prendre avec des pincettes.
 
-On voit aussi que les modèles à base d'arbres et le SVM ont un recall plus faible : ils ratent plus de survivants (20 à 25 faux négatifs contre 15 pour la régression logistique).
+Autre chose que je remarque : les arbres et le SVM ont un recall plus bas. Ils passent à côté de plus de survivants, entre 20 et 25 faux négatifs, contre 15 pour la régression logistique.
 
-### Variables les plus importantes
+### Quelles variables comptent
 
-Importance dans le Random Forest :
+Importance des variables dans le Random Forest (les 8 premières) :
 
 | Variable | Importance |
 |---|---|
@@ -142,21 +139,18 @@ Importance dans le Random Forest :
 | Deck_U | 0,033 |
 | HasCabin | 0,023 |
 
-Coefficients de la régression logistique (variables standardisées, donc comparables entre elles) :
+Côté régression logistique, comme les variables sont standardisées on peut comparer les coefficients entre eux. Ceux qui augmentent les chances de survie : être une femme (+0,82), le prix du billet (+0,44), le titre Mrs (+0,42), les ponts D/E (+0,36) et le titre Master (+0,30). Ceux qui les font baisser : la taille de la famille (-0,82), la classe (-0,47, plus le numéro de classe est élevé moins on survit), l'âge (-0,47), le titre Mr (-0,44) et le fait de ne pas connaître la cabine (-0,28).
 
-- ce qui augmente les chances de survie : être une femme (+0,82), le prix du billet (+0,44), le titre Mrs (+0,42), le pont D ou E (+0,36), le titre Master (+0,30)
-- ce qui les diminue : la taille de la famille (-0,82), la classe (-0,47, donc plus on descend en classe plus c'est mauvais), l'âge (-0,47), le titre Mr (-0,44), cabine inconnue (-0,28)
-
-Les deux modèles racontent la même histoire que l'exploration : le "les femmes et les enfants d'abord" se retrouve très clairement, et le niveau social (classe, prix du billet, cabine) joue beaucoup.
+Les deux modèles retombent sur ce qu'on voyait déjà dans l'exploration. Le fameux "les femmes et les enfants d'abord" se voit très bien dans les données, et tout ce qui touche au niveau social (classe, prix, cabine) pèse lourd.
 
 ## Conclusion
 
-Le modèle retenu est la **régression logistique**, avec **84,4 % d'accuracy** sur le jeu de test et une AUC de 0,867, contre 61,6 % pour la baseline. En plus d'être le meilleur sur le test, il est simple, rapide et facile à interpréter, ce qui n'est pas négligeable.
+Je garde la régression logistique : 84,4 % d'accuracy sur le test et 0,867 d'AUC, contre 61,6 % pour la baseline. En plus d'avoir le meilleur score, c'est le modèle le plus simple, le plus rapide et le plus facile à expliquer, donc le choix n'était pas très compliqué.
 
-## Limites et pistes
+## Ce que je ferais avec plus de temps
 
-- Le dataset est petit (891 lignes), les résultats bougent de quelques points selon le découpage train/test. Une validation croisée répétée donnerait une estimation plus stable.
-- Je n'ai pas utilisé la colonne `Ticket`. Des passagers avec le même ticket voyageaient ensemble (amis, domestiques), ça pourrait servir à construire des groupes plus précis que FamilySize.
-- On pourrait tester un modèle de vote ou de stacking entre la régression logistique et le gradient boosting.
-- Le seuil de décision est à 0,5 par défaut. Selon ce qu'on veut privilégier (rater moins de survivants par exemple), on pourrait l'ajuster.
-- L'imputation de l'âge reste approximative, un modèle de régression dédié pourrait faire mieux.
+- Le dataset est petit et les scores bougent de quelques points selon comment on découpe train et test. Une validation croisée répétée donnerait des chiffres plus fiables.
+- Je n'ai pas exploité la colonne Ticket. Les gens qui partagent le même numéro voyageaient ensemble (amis, domestiques...), ça permettrait sûrement de faire des groupes plus justes que FamilySize.
+- Tester un vote ou du stacking entre la régression logistique et le gradient boosting.
+- Jouer sur le seuil de décision, qui est à 0,5 par défaut. Si on veut rater moins de survivants par exemple, on peut le baisser.
+- L'imputation de l'âge reste assez grossière, un petit modèle de régression juste pour prédire l'âge ferait sûrement mieux.
