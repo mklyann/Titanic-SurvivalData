@@ -1,0 +1,80 @@
+Validation croisee 5 folds (accuracy sur le train)
+  Baseline (classe majoritaire)  0.6166 (+/- 0.0027)
+  Regression logistique          0.8301 (+/- 0.0279)
+  KNN                            0.8020 (+/- 0.0410)
+  Arbre de decision              0.8203 (+/- 0.0373)
+  Random Forest                  0.8259 (+/- 0.0333)
+  Gradient Boosting              0.8216 (+/- 0.0226)
+  SVM                            0.8259 (+/- 0.0382)
+
+GridSearch Random Forest -> 0.8385 avec {'max_depth': 8, 'max_features': 0.5, 'min_samples_leaf': 1, 'n_estimators': 200}
+GridSearch Gradient Boosting -> 0.8427 avec {'learning_rate': 0.03, 'max_depth': 4, 'n_estimators': 200, 'subsample': 0.8}
+GridSearch SVM -> 0.8441 avec {'svc__C': 3, 'svc__gamma': 'scale'}
+
+Resultats sur le jeu de test (20 %)
+
+Regression logistique
+  accuracy  : 0.8436
+  precision : 0.8060
+  recall    : 0.7826
+  f1        : 0.7941
+  roc auc   : 0.8667
+  matrice de confusion : TN=97 FP=13 FN=15 TP=54
+
+Random Forest (tune)
+  accuracy  : 0.8045
+  precision : 0.8036
+  recall    : 0.6522
+  f1        : 0.7200
+  roc auc   : 0.8464
+  matrice de confusion : TN=99 FP=11 FN=24 TP=45
+
+Gradient Boosting (tune)
+  accuracy  : 0.8268
+  precision : 0.8167
+  recall    : 0.7101
+  f1        : 0.7597
+  roc auc   : 0.8503
+  matrice de confusion : TN=99 FP=11 FN=20 TP=49
+
+SVM (tune)
+  accuracy  : 0.7933
+  precision : 0.7857
+  recall    : 0.6377
+  f1        : 0.7040
+  roc auc   : 0.8398
+  matrice de confusion : TN=98 FP=12 FN=25 TP=44
+
+Importance des variables (Random Forest)
+  Title_Mr       0.1897
+  Sex            0.1890
+  Fare_log       0.1608
+  Age            0.1355
+  Pclass         0.0764
+  FamilySize     0.0712
+  Deck_U         0.0325
+  HasCabin       0.0227
+  Deck_DE        0.0180
+  Title_Miss     0.0171
+
+Coefficients regression logistique (variables standardisees)
+  FamilySize     -0.823
+  Pclass         -0.470
+  Age            -0.468
+  Title_Mr       -0.442
+  Deck_U         -0.278
+  HasCabin       -0.120
+  Emb_S          -0.098
+  Title_Rare     +0.003
+  Deck_FG        +0.011
+  Title_Miss     +0.014
+  IsAlone        +0.019
+  Emb_C          +0.045
+  Deck_ABC       +0.055
+  Emb_Q          +0.097
+  Child          +0.160
+  Title_Master   +0.301
+  Deck_DE        +0.359
+  Title_Mrs      +0.421
+  Fare_log       +0.438
+  Sex            +0.815
